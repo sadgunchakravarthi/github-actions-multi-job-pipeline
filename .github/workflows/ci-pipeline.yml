@@ -1,0 +1,43 @@
+name: Multi-Job CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Repository Validation
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Inspect repository
+        shell: bash
+        run: |
+          pwd
+          ls -la
+          ls -la src
+          test -f src/__init__.py
+          test -f src/calculator.py
+
+      - name: Check Python availability
+        shell: bash
+        run: python3 --version
+
+      - name: Validate Python syntax
+        shell: bash
+        run: python3 -m compileall -q src
+
+      - name: Run application smoke check
+        shell: bash
+        run: |
+          python3 -c "from src.calculator import add; assert add(2, 3) == 5; print('Smoke check passed: 2 + 3 = 5')"
