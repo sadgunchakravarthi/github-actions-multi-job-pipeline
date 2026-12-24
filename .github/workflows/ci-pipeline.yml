@@ -28,9 +28,11 @@ jobs:
           ls -la src
           test -f src/__init__.py
           test -f src/calculator.py
+          test -f tests/test_calculator.py
+          test -f requirements-dev.txt
 
-  application_check:
-    name: Application Check
+  lint:
+    name: Lint
     runs-on: ubuntu-24.04
 
     steps:
@@ -39,15 +41,46 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check Python availability
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install development dependencies
         shell: bash
-        run: python3 --version
+        run: python -m pip install -r requirements-dev.txt
 
       - name: Validate Python syntax
         shell: bash
-        run: python3 -m compileall -q src
+        run: python -m compileall -q src tests
 
-      - name: Run application smoke check
+      - name: Run Ruff linting
         shell: bash
-        run: |
-          python3 -c "from src.calculator import add; assert add(2, 3) == 5; print('Smoke check passed: 2 + 3 = 5')"
+        run: ruff check src tests
+
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Check Python availability
+        shell: bash
+        run: python --version
+
+      - name: Install development dependencies
+        shell: bash
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run unit tests
+        shell: bash
+        run: python -m pytest -v tests/
